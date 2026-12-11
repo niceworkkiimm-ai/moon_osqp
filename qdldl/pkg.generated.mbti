@@ -1,0 +1,84 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbit-community/moon_osqp/qdldl"
+
+import {
+  "moonbit-community/moon_osqp/csc",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn compute_symbolic(@csc.CscMatrix) -> Result[SymbolicLdl, QdldlError]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct DynamicReg {
+  enabled : Bool
+  primal_dim : Int32
+  eps : Double
+}
+pub fn DynamicReg::none() -> Self
+pub fn DynamicReg::quasi_definite(Int32, eps? : Double) -> Self
+
+pub struct KktSystem {
+  n : Int32
+  m : Int32
+  kkt_mat : @csc.CscMatrix
+  p_diag_to_kkt : Array[Int32]
+  p_base_diag : Array[Double]
+  rho_to_kkt : Array[Int32]
+  ws : QdldlWorkspace
+}
+pub fn KktSystem::build(@csc.CscMatrix, @csc.CscMatrix, Double, Array[Double], reg_eps? : Double) -> Result[Self, QdldlError]
+pub fn KktSystem::solve_in_place(Self, Array[Double]) -> Unit
+pub fn KktSystem::solve_refined_in_place(Self, Array[Double], Array[Double], Int32) -> Unit
+pub fn KktSystem::update_rho_inv(Self, Array[Double], reg_eps? : Double) -> Result[Unit, QdldlError]
+pub fn KktSystem::update_sigma(Self, Double, reg_eps? : Double) -> Result[Unit, QdldlError]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum QdldlError {
+  NotSquare(Int32, Int32)
+  NotUpperTriangular(Int32, Int32)
+  MissingDiagonal(Int32)
+  ZeroPivot(Int32)
+  DimensionMismatch(String)
+}
+
+pub struct QdldlWorkspace {
+  symbolic : SymbolicLdl
+  li : Array[Int32]
+  lx : Array[Double]
+  d : Array[Double]
+  d_inv : Array[Double]
+  mut positive_pivots : Int32
+  mut regularized_pivots : Int32
+  y_markers : Array[Bool]
+  y_idx : Array[Int32]
+  elim_buffer : Array[Int32]
+  l_next_space : Array[Int32]
+  y_vals : Array[Double]
+  refine_res : Array[Double]
+  refine_delta : Array[Double]
+}
+pub fn QdldlWorkspace::diagonal(Self) -> Array[Double]
+pub fn QdldlWorkspace::factor(Self, @csc.CscMatrix, reg? : DynamicReg) -> Result[Unit, QdldlError]
+pub fn QdldlWorkspace::new(SymbolicLdl) -> Self
+pub fn QdldlWorkspace::positive_inertia(Self) -> Int32
+pub fn QdldlWorkspace::regularized_count(Self) -> Int32
+pub fn QdldlWorkspace::solve(Self, Array[Double]) -> Array[Double]
+pub fn QdldlWorkspace::solve_in_place(Self, Array[Double]) -> Unit
+pub fn QdldlWorkspace::solve_refined_in_place(Self, @csc.CscMatrix, Array[Double], Array[Double], Int32) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SymbolicLdl {
+  n : Int32
+  etree : Array[Int32]
+  lnz : Array[Int32]
+  lp : Array[Int32]
+  sum_lnz : Int32
+}
+
+// Type aliases
+
+// Traits

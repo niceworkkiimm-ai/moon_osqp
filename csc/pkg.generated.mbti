@@ -1,0 +1,94 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbit-community/moon_osqp/csc"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn permute_sym_upper(CscMatrix, Permutation) -> CscMatrix
+
+pub fn rcm_ordering(CscMatrix) -> Permutation
+
+pub fn symmetric_bandwidth(CscMatrix) -> Int32
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum CscError {
+  InvalidDimensions(Int32, Int32)
+  IndexOutOfBounds(Int32, Int32, Int32, Int32)
+  InvalidColPtrLength(Int32, Int32)
+  InvalidColPtrBounds(Int32, Int32)
+  NonMonotonicColPtr(Int32, Int32, Int32)
+  UnsortedOrDuplicateRow(Int32, Int32, Int32)
+  DimensionMismatch(String)
+  NotSymmetric(Int32, Int32, Double, Double)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CscMatrix {
+  nrows : Int32
+  ncols : Int32
+  col_ptr : Array[Int32]
+  row_ind : Array[Int32]
+  values : Array[Double]
+}
+pub fn CscMatrix::block_diag(Array[Self]) -> Self
+pub fn CscMatrix::clone(Self) -> Self
+pub fn CscMatrix::col_inf_norms(Self) -> Array[Double]
+pub fn CscMatrix::diagonal(Array[Double]) -> Self
+pub fn CscMatrix::extract_upper_unchecked(Self) -> Self
+pub fn CscMatrix::frobenius_norm(Self) -> Double
+pub fn CscMatrix::from_dense(Int32, Int32, Array[Double], drop_tol? : Double) -> Result[Self, CscError]
+pub fn CscMatrix::from_triplets(Int32, Int32, Array[Triplet], drop_tol? : Double) -> Result[Self, CscError]
+pub fn CscMatrix::get(Self, Int32, Int32) -> Double
+pub fn CscMatrix::hstack(Self, Self) -> Result[Self, CscError]
+pub fn CscMatrix::identity(Int32) -> Self
+pub fn CscMatrix::inf_norm(Self) -> Double
+pub fn CscMatrix::matmul(Self, Self, drop_tol? : Double) -> Result[Self, CscError]
+pub fn CscMatrix::matvec(Self, Array[Double], Array[Double]) -> Unit
+pub fn CscMatrix::matvec_add(Self, Double, Array[Double], Double, Array[Double]) -> Unit
+pub fn CscMatrix::matvec_alloc(Self, Array[Double]) -> Array[Double]
+pub fn CscMatrix::nnz(Self) -> Int32
+pub fn CscMatrix::quad_form_sym_upper(Self, Array[Double]) -> Double
+pub fn CscMatrix::row_inf_norms(Self) -> Array[Double]
+pub fn CscMatrix::scale_in_place(Self, Double) -> Unit
+pub fn CscMatrix::scale_rows_cols_in_place(Self, Array[Double], Array[Double]) -> Unit
+pub fn CscMatrix::scale_sym_upper_in_place(Self, Array[Double]) -> Unit
+pub fn CscMatrix::sym_upper_col_inf_norms(Self) -> Array[Double]
+pub fn CscMatrix::sym_upper_matvec(Self, Array[Double], Array[Double]) -> Unit
+pub fn CscMatrix::sym_upper_matvec_alloc(Self, Array[Double]) -> Array[Double]
+pub fn CscMatrix::tmatvec(Self, Array[Double], Array[Double]) -> Unit
+pub fn CscMatrix::tmatvec_add(Self, Double, Array[Double], Double, Array[Double]) -> Unit
+pub fn CscMatrix::tmatvec_alloc(Self, Array[Double]) -> Array[Double]
+pub fn CscMatrix::to_dense(Self) -> Array[Double]
+pub fn CscMatrix::to_upper_triangular(Self, sym_tol? : Double) -> Result[Self, CscError]
+pub fn CscMatrix::transpose(Self) -> Self
+pub fn CscMatrix::validate(Int32, Int32, Array[Int32], Array[Int32], Array[Double]) -> Result[Self, CscError]
+pub fn CscMatrix::vstack(Self, Self) -> Result[Self, CscError]
+pub fn CscMatrix::zeros(Int32, Int32) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Permutation {
+  n : Int32
+  perm : Array[Int32]
+  inv_perm : Array[Int32]
+}
+pub fn Permutation::from_array(Array[Int32]) -> Self?
+pub fn Permutation::identity(Int32) -> Self
+pub fn Permutation::permute_vec(Self, Array[Double]) -> Array[Double]
+pub fn Permutation::unpermute_vec(Self, Array[Double]) -> Array[Double]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Triplet {
+  row : Int32
+  col : Int32
+  value : Double
+}
+pub fn Triplet::new(Int32, Int32, Double) -> Self
+
+// Type aliases
+
+// Traits
