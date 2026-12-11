@@ -1,1 +1,4 @@
-
+import {
+  "moonbit-community/moon_osqp/csc",
+  "moonbit-community/moon_osqp/qdldl",
+}

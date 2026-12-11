@@ -1,11 +1,204 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "moonbit-community/moon_osqp"
 
+import {
+  "moonbit-community/moon_osqp/csc",
+  "moonbit-community/moon_osqp/qdldl",
+  "moonbitlang/core/debug",
+}
+
 // Values
+pub let eq_tol : Double
+
+pub fn equilibrate_in_place(@csc.CscMatrix, Array[Double], @csc.CscMatrix, Array[Double], Array[Double], Int32) -> RuizScaling
+
+pub let inf_bound : Double
+
+pub let rho_eq_factor : Double
+
+pub let rho_max : Double
+
+pub let rho_min : Double
+
+pub fn solve_dense_qp(Int32, Int32, Array[Double], Array[Double], Array[Double], Array[Double], Array[Double], settings? : Settings) -> Result[Solution, OsqpError]
+
+pub fn solve_qp(@csc.CscMatrix, Array[Double], @csc.CscMatrix, Array[Double], Array[Double], settings? : Settings) -> Result[Solution, OsqpError]
+
+pub fn verify_dual_certificate(QpProblem, Array[Double], tol? : Double) -> CertificateAuditReport
+
+pub fn verify_kkt(QpProblem, Array[Double], Array[Double], tol? : Double) -> KktAuditReport
+
+pub fn verify_primal_certificate(QpProblem, Array[Double], tol? : Double) -> CertificateAuditReport
 
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct CertificateAuditReport {
+  valid : Bool
+  kind : String
+  norm_inf : Double
+  kernel_residual : Double
+  directional_margin : Double
+  recession_violation : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum InfeasibilityCertificate {
+  PrimalCertificate(Array[Double])
+  DualCertificate(Array[Double])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct KktAuditReport {
+  valid : Bool
+  primal_violation : Double
+  stationarity_residual : Double
+  complementarity_residual : Double
+  dual_sign_violation : Double
+  primal_objective : Double
+  dual_objective : Double
+  duality_gap : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OsqpError {
+  InvalidProblemDimension(String)
+  InvalidBoundOrder(Int32, Double, Double)
+  InvalidSettings(String)
+  NotSymmetricMatrix(String)
+  NonPositiveSemidefiniteDiagonal(Int32, Double)
+  FactorizationFailed(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct QpProblem {
+  p : @csc.CscMatrix
+  q : Array[Double]
+  a : @csc.CscMatrix
+  l : Array[Double]
+  u : Array[Double]
+}
+pub fn QpProblem::new(@csc.CscMatrix, Array[Double], @csc.CscMatrix, Array[Double], Array[Double]) -> Result[Self, OsqpError]
+
+pub struct RuizScaling {
+  n : Int32
+  m : Int32
+  d : Array[Double]
+  d_inv : Array[Double]
+  e : Array[Double]
+  e_inv : Array[Double]
+  mut c : Double
+  mut c_inv : Double
+}
+pub fn RuizScaling::identity(Int32, Int32) -> Self
+pub fn RuizScaling::scale_bounds_in_place(Self, Array[Double], Array[Double], Array[Double], Array[Double]) -> Unit
+pub fn RuizScaling::scale_q_in_place(Self, Array[Double], Array[Double]) -> Unit
+pub fn RuizScaling::scale_x_in_place(Self, Array[Double], Array[Double]) -> Unit
+pub fn RuizScaling::scale_y_in_place(Self, Array[Double], Array[Double]) -> Unit
+pub fn RuizScaling::unscale_x(Self, Array[Double]) -> Array[Double]
+pub fn RuizScaling::unscale_y(Self, Array[Double]) -> Array[Double]
+pub fn RuizScaling::unscale_z(Self, Array[Double]) -> Array[Double]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Settings {
+  rho : Double
+  sigma : Double
+  alpha : Double
+  max_iter : Int32
+  eps_abs : Double
+  eps_rel : Double
+  eps_prim_inf : Double
+  eps_dual_inf : Double
+  adaptive_rho : Bool
+  adaptive_rho_interval : Int32
+  adaptive_rho_tolerance : Double
+  scaling_iters : Int32
+  polish : Bool
+  polish_delta : Double
+  polish_refine_iters : Int32
+  check_termination : Int32
+  warm_start : Bool
+}
+pub fn Settings::default() -> Self
+pub fn Settings::high_accuracy() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Solution {
+  x : Array[Double]
+  y : Array[Double]
+  z : Array[Double]
+  info : SolveInfo
+  certificate : InfeasibilityCertificate?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SolveInfo {
+  status : SolveStatus
+  iter : Int32
+  obj_val : Double
+  pri_res : Double
+  dua_res : Double
+  rho_estimate : Double
+  rho_updates : Int32
+  polished : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SolveStatus {
+  Solved
+  SolvedInaccurate
+  PrimalInfeasible
+  PrimalInfeasibleInaccurate
+  DualInfeasible
+  DualInfeasibleInaccurate
+  MaxIterReached
+}
+
+pub struct Workspace {
+  n : Int32
+  m : Int32
+  mut settings : Settings
+  p_orig : @csc.CscMatrix
+  q_orig : Array[Double]
+  a_orig : @csc.CscMatrix
+  l_orig : Array[Double]
+  u_orig : Array[Double]
+  scaling : RuizScaling
+  p_scaled : @csc.CscMatrix
+  q_scaled : Array[Double]
+  a_scaled : @csc.CscMatrix
+  l_scaled : Array[Double]
+  u_scaled : Array[Double]
+  constr_type : Array[Int32]
+  mut rho : Double
+  rho_vec : Array[Double]
+  rho_inv_vec : Array[Double]
+  kkt : @qdldl.KktSystem
+  x : Array[Double]
+  z : Array[Double]
+  y : Array[Double]
+  x_prev : Array[Double]
+  z_prev : Array[Double]
+  y_prev : Array[Double]
+  kkt_rhs : Array[Double]
+  ax_buf : Array[Double]
+  px_buf : Array[Double]
+  aty_buf : Array[Double]
+  dx_unscaled : Array[Double]
+  dy_unscaled : Array[Double]
+  adx_buf : Array[Double]
+  pdx_buf : Array[Double]
+  atdy_buf : Array[Double]
+}
+pub fn Workspace::current_settings(Self) -> Settings
+pub fn Workspace::reset_iterates(Self) -> Unit
+pub fn Workspace::setup(QpProblem, settings? : Settings) -> Result[Self, OsqpError]
+pub fn Workspace::solve(Self) -> Solution
+pub fn Workspace::update_bounds(Self, Array[Double], Array[Double]) -> Result[Unit, OsqpError]
+pub fn Workspace::update_q(Self, Array[Double]) -> Result[Unit, OsqpError]
+pub fn Workspace::update_settings(Self, Settings) -> Result[Unit, OsqpError]
+pub fn Workspace::warm_start(Self, Array[Double], Array[Double]) -> Result[Unit, OsqpError]
 
 // Type aliases
 
