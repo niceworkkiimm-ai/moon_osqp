@@ -1,0 +1,23 @@
+moon_osqp
+Copyright 2026 moon_osqp contributors
+
+Licensed under the Apache License, Version 2.0 (the "License").
+
+-------------------------------------------------------------------------------
+Upstream Algorithmic & Architectural References
+-------------------------------------------------------------------------------
+
+1. OSQP (Operator Splitting Quadratic Program)
+   - Upstream Repository: https://github.com/osqp/osqp (reference baseline: v0.6.3)
+   - Authors: Bartolomeo Stellato, Goran Banjac, Paul Goulart, Alberto Bemporad, Stephen Boyd
+   - License: Apache License 2.0
+   - Paper: "OSQP: An Operator Splitting Solver for Quadratic Programs", Mathematical Programming Computation, 12(4), 637-672, 2020.
+   - Scope of Reference: Modified Ruiz equilibration preconditioning, ADMM operator splitting with over-relaxation, adaptive rho update rule, Farkas-type primal/dual infeasibility detection criteria, and active-set solution polishing.
+
+2. QDLDL (Quasi-Definite LDL^T Factorization)
+   - Upstream Repository: https://github.com/osqp/qdldl (reference baseline: v0.1.7)
+   - Authors: Paul Goulart, Bartolomeo Stellato, Goran Banjac
+   - License: Apache License 2.0
+   - Scope of Reference: Elimination tree (`etree`) symbolic analysis and zero-allocation sparse symmetric quasi-definite numeric factorization `K = L D L^T`.
+
+All code in `moon_osqp` is written from scratch in pure MoonBit (zero C/JS FFI) using MoonBit-native algebraic types, checked slices, independent KKT/Farkas certificate verifiers, typed builder DSL, QPS/JSON codecs, and domain modules (`mpc`, `portfolio`, `regression`).
