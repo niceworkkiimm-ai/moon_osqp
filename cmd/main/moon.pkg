@@ -1,10 +1,10 @@
 import {
-  "moonbit-community/moon_osqp" @osqp,
-  "moonbit-community/moon_osqp/csc",
-  "moonbit-community/moon_osqp/io",
-  "moonbit-community/moon_osqp/mpc",
-  "moonbit-community/moon_osqp/portfolio",
-  "moonbit-community/moon_osqp/regression",
+  "niceworkkiimm-ai/moon_osqp" @osqp,
+  "niceworkkiimm-ai/moon_osqp/csc",
+  "niceworkkiimm-ai/moon_osqp/io",
+  "niceworkkiimm-ai/moon_osqp/mpc",
+  "niceworkkiimm-ai/moon_osqp/portfolio",
+  "niceworkkiimm-ai/moon_osqp/regression",
   "moonbitlang/core/env",
 }
 

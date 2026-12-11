@@ -1,10 +1,10 @@
-name = "moonbit-community/moon_osqp"
+name = "niceworkkiimm-ai/moon_osqp"
 
 version = "0.1.0"
 
 readme = "README.mbt.md"
 
-repository = "https://github.com/moonbit-community/moon_osqp"
+repository = "https://github.com/niceworkkiimm-ai/moon_osqp"
 
 license = "Apache-2.0"
 

@@ -1,6 +1,6 @@
 import {
-  "moonbit-community/moon_osqp" @osqp,
-  "moonbit-community/moon_osqp/io",
+  "niceworkkiimm-ai/moon_osqp" @osqp,
+  "niceworkkiimm-ai/moon_osqp/io",
 }
 
 pkgtype(kind: "executable")

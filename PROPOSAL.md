@@ -3,9 +3,9 @@
 ## 一、基本信息
 
 - **项目名称**：`moon_osqp` —— 基于 ADMM 算子分裂与准定稀疏 $LDL^T$ 分解的纯 MoonBit 凸二次规划求解器
-- **参赛者**：`<请填写您的姓名/昵称>`
-- **联系方式**：`<请填写您的手机号/邮箱>`
-- **GitHub 仓库链接**：`<请填写您的公开 GitHub 仓库地址，如 https://github.com/<your-id>/moon_osqp>`
+- **参赛者**：`niceworkkiimm-ai`（`<请补充真实姓名，如问卷要求>`）
+- **联系方式**：`<请填写您的手机号/常用收信邮箱>`
+- **GitHub 仓库链接**：`https://github.com/niceworkkiimm-ai/moon_osqp`
 - **项目方向**：数值优化与科学计算基础设施 / 控制与量化底座（新生态项目建设）
 - **是否为移植或参考项目**：是（参考 C 语言开源项目 `osqp/osqp` 与 `osqp/qdldl` 进行纯 MoonBit 原生重写与模块化扩展）
 

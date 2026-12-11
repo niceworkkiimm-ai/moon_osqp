@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "moonbit-community/moon_osqp/csc"
+package "niceworkkiimm-ai/moon_osqp/csc"
 
 import {
   "moonbitlang/core/debug",

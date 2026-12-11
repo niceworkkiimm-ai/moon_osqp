@@ -1,9 +1,9 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "moonbit-community/moon_osqp/io"
+package "niceworkkiimm-ai/moon_osqp/io"
 
 import {
-  "moonbit-community/moon_osqp",
   "moonbitlang/core/debug",
+  "niceworkkiimm-ai/moon_osqp",
 }
 
 // Values

@@ -1,9 +1,9 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "moonbit-community/moon_osqp/qdldl"
+package "niceworkkiimm-ai/moon_osqp/qdldl"
 
 import {
-  "moonbit-community/moon_osqp/csc",
   "moonbitlang/core/debug",
+  "niceworkkiimm-ai/moon_osqp/csc",
 }
 
 // Values
