@@ -1,0 +1,84 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbit-community/moon_osqp/mpc"
+
+import {
+  "moonbit-community/moon_osqp",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn simulate_closed_loop(LtiModel, MpcConfig, Array[Double], Array[Double], Int32, use_warm_start? : Bool, settings? : @moon_osqp.Settings) -> Result[ClosedLoopReport, @moon_osqp.OsqpError]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct ClosedLoopReport {
+  steps : Int32
+  total_iters : Int32
+  max_tracking_error_end : Double
+  all_kkt_valid : Bool
+  state_trace : Array[Array[Double]]
+  control_trace : Array[Array[Double]]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LtiModel {
+  nx : Int32
+  nu : Int32
+  ad : Array[Double]
+  bd : Array[Double]
+}
+pub fn LtiModel::double_integrator(Double) -> Self
+pub fn LtiModel::mass_spring_damper(Double, Double, Double, Double) -> Self
+pub fn LtiModel::step_dynamics(Self, Array[Double], Array[Double]) -> Array[Double]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MpcConfig {
+  horizon : Int32
+  q_diag : Array[Double]
+  qf_diag : Array[Double]
+  r_diag : Array[Double]
+  rd_diag : Array[Double]
+  x_min : Array[Double]
+  x_max : Array[Double]
+  u_min : Array[Double]
+  u_max : Array[Double]
+  du_min : Array[Double]
+  du_max : Array[Double]
+}
+
+pub struct MpcController {
+  model : LtiModel
+  cfg : MpcConfig
+  n_vars : Int32
+  n_cons : Int32
+  u_offset : Int32
+  slew0_row_offset : Int32
+  q_buf : Array[Double]
+  l_buf : Array[Double]
+  u_buf : Array[Double]
+  mut last_x_sol : Array[Double]
+  mut last_y_sol : Array[Double]
+  mut has_previous : Bool
+  prob_template : @moon_osqp.QpProblem
+  ws : @moon_osqp.Workspace
+}
+pub fn MpcController::new(LtiModel, MpcConfig, settings? : @moon_osqp.Settings) -> Result[Self, @moon_osqp.OsqpError]
+pub fn MpcController::reset_warm_start(Self) -> Unit
+pub fn MpcController::step(Self, Array[Double], Array[Double], Array[Double], use_warm_start? : Bool) -> Result[MpcStepResult, @moon_osqp.OsqpError]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MpcStepResult {
+  u0 : Array[Double]
+  x_horizon : Array[Double]
+  u_horizon : Array[Double]
+  iter : Int32
+  obj_val : Double
+  status : @moon_osqp.SolveStatus
+  kkt_valid : Bool
+}
+
+// Type aliases
+
+// Traits

@@ -62,6 +62,29 @@ pub(all) struct KktAuditReport {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) struct LinExpr {
+  terms : Array[LinTerm]
+  constant : Double
+}
+pub fn LinExpr::add(Self, Self) -> Self
+pub fn LinExpr::add_const(Self, Double) -> Self
+pub fn LinExpr::compact(Self) -> Self
+pub fn LinExpr::const_val(Double) -> Self
+pub fn LinExpr::dot(Array[Var], Array[Double], constant? : Double) -> Self
+pub fn LinExpr::from_var(Var) -> Self
+pub fn LinExpr::scale(Self, Double) -> Self
+pub fn LinExpr::sub(Self, Self) -> Self
+pub fn LinExpr::sum_vars(Array[Var]) -> Self
+pub fn LinExpr::term(Var, Double) -> Self
+pub fn LinExpr::zero() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LinTerm {
+  var_idx : Int32
+  coeff : Double
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) enum OsqpError {
   InvalidProblemDimension(String)
   InvalidBoundOrder(Int32, Double, Double)
@@ -70,6 +93,36 @@ pub(all) enum OsqpError {
   NonPositiveSemidefiniteDiagonal(Int32, Double)
   FactorizationFailed(String)
 }
+
+pub struct ProblemBuilder {
+  var_names : Array[String]
+  var_lower : Array[Double]
+  var_upper : Array[Double]
+  var_has_box : Array[Bool]
+  p_triplets : Array[@csc.Triplet]
+  q_terms : Array[LinTerm]
+  mut obj_constant : Double
+  a_triplets : Array[@csc.Triplet]
+  row_lower : Array[Double]
+  row_upper : Array[Double]
+}
+pub fn ProblemBuilder::add_eq(Self, LinExpr, Double) -> Int32
+pub fn ProblemBuilder::add_expr_cost(Self, LinExpr) -> Unit
+pub fn ProblemBuilder::add_ge(Self, LinExpr, Double) -> Int32
+pub fn ProblemBuilder::add_huber_penalty(Self, LinExpr, Double, weight? : Double) -> (Var, Var)
+pub fn ProblemBuilder::add_l1_penalty(Self, LinExpr, Double) -> Var
+pub fn ProblemBuilder::add_l2_reg(Self, Array[Var], Double) -> Unit
+pub fn ProblemBuilder::add_le(Self, LinExpr, Double) -> Int32
+pub fn ProblemBuilder::add_linear_cost(Self, Var, Double) -> Unit
+pub fn ProblemBuilder::add_p_entry(Self, Var, Var, Double) -> Unit
+pub fn ProblemBuilder::add_range(Self, LinExpr, Double, Double) -> Int32
+pub fn ProblemBuilder::add_squared_expr(Self, LinExpr, weight? : Double) -> Unit
+pub fn ProblemBuilder::add_var(Self, name? : String, lower? : Double, upper? : Double) -> Var
+pub fn ProblemBuilder::add_vars(Self, Int32, prefix? : String, lower? : Double, upper? : Double) -> Array[Var]
+pub fn ProblemBuilder::build(Self) -> Result[(QpProblem, Double), OsqpError]
+pub fn ProblemBuilder::new() -> Self
+pub fn ProblemBuilder::num_vars(Self) -> Int32
+pub fn ProblemBuilder::solve(Self, settings? : Settings) -> Result[Solution, OsqpError]
 
 #derive(Eq, @debug.Debug)
 pub(all) struct QpProblem {
@@ -153,6 +206,12 @@ pub(all) enum SolveStatus {
   DualInfeasible
   DualInfeasibleInaccurate
   MaxIterReached
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Var {
+  index : Int32
+  name : String
 }
 
 pub struct Workspace {

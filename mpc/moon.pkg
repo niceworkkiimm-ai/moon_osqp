@@ -1,0 +1,4 @@
+import {
+  "moonbit-community/moon_osqp" @osqp,
+  "moonbit-community/moon_osqp/csc",
+}

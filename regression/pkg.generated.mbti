@@ -1,0 +1,60 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbit-community/moon_osqp/regression"
+
+import {
+  "moonbit-community/moon_osqp",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn fit_lasso(Array[Double], Int32, Int32, Array[Double], Double, non_negative? : Bool, settings? : @moon_osqp.Settings) -> Result[LassoResult, @moon_osqp.OsqpError]
+
+pub fn smooth_monotone_spline(Array[Double], Double, non_decreasing? : Bool, settings? : @moon_osqp.Settings) -> Result[SplineResult, @moon_osqp.OsqpError]
+
+pub fn train_dual_svm(Array[Double], Int32, Int32, Array[Double], Double, kernel? : SvmKernel, settings? : @moon_osqp.Settings) -> Result[SvmModel, @moon_osqp.OsqpError]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct LassoResult {
+  beta : Array[Double]
+  mse : Double
+  nonzero_count : Int32
+  iter : Int32
+  kkt_valid : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SplineResult {
+  smoothed : Array[Double]
+  roughness : Double
+  iter : Int32
+  kkt_valid : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SvmKernel {
+  Linear
+  Rbf(Double)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SvmModel {
+  n_samples : Int32
+  n_features : Int32
+  x_train : Array[Double]
+  y_train : Array[Double]
+  alphas : Array[Double]
+  bias : Double
+  kernel : SvmKernel
+  support_vector_count : Int32
+  kkt_valid : Bool
+}
+pub fn SvmModel::accuracy(Self, Array[Double], Int32, Array[Double]) -> Double
+pub fn SvmModel::decision_value(Self, Array[Double]) -> Double
+pub fn SvmModel::predict(Self, Array[Double]) -> Double
+
+// Type aliases
+
+// Traits

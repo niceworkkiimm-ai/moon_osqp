@@ -1,0 +1,42 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbit-community/moon_osqp/io"
+
+import {
+  "moonbit-community/moon_osqp",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn export_qps(String, @moon_osqp.QpProblem) -> String
+
+pub fn parse_qps(String) -> Result[QpsDocument, QpsError]
+
+pub fn solution_record_to_json(String, @moon_osqp.QpProblem, @moon_osqp.Solution) -> String
+
+pub fn status_to_string(@moon_osqp.SolveStatus) -> String
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct QpsDocument {
+  name : String
+  var_names : Array[String]
+  row_names : Array[String]
+  obj_offset : Double
+  problem : @moon_osqp.QpProblem
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum QpsError {
+  InvalidSectionLine(Int32, String)
+  UnknownRow(Int32, String)
+  UnknownVariable(Int32, String)
+  InvalidNumber(Int32, String)
+  MissingEndata
+  ProblemInvalid(@moon_osqp.OsqpError)
+}
+
+// Type aliases
+
+// Traits

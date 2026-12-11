@@ -1,0 +1,52 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbit-community/moon_osqp/portfolio"
+
+import {
+  "moonbit-community/moon_osqp",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn compute_efficient_frontier(Array[Double], Array[Double], Array[Double], w_min_scalar? : Double, w_max_scalar? : Double, sectors? : Array[SectorConstraint]) -> Result[Array[PortfolioAllocation], @moon_osqp.OsqpError]
+
+pub fn optimize_portfolio(PortfolioSpec, settings? : @moon_osqp.Settings) -> Result[PortfolioAllocation, @moon_osqp.OsqpError]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct PortfolioAllocation {
+  weights : Array[Double]
+  expected_return : Double
+  variance : Double
+  volatility : Double
+  l1_turnover : Double
+  effective_n_assets : Double
+  iter : Int32
+  kkt_valid : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PortfolioSpec {
+  mu : Array[Double]
+  cov : Array[Double]
+  gamma : Double
+  w_prev : Array[Double]
+  turnover_penalty : Double
+  w_min : Array[Double]
+  w_max : Array[Double]
+  budget : Double
+  sectors : Array[SectorConstraint]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SectorConstraint {
+  name : String
+  assets : Array[Int32]
+  min_weight : Double
+  max_weight : Double
+}
+
+// Type aliases
+
+// Traits
