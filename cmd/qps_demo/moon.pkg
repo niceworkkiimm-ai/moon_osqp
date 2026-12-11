@@ -1,0 +1,6 @@
+import {
+  "moonbit-community/moon_osqp" @osqp,
+  "moonbit-community/moon_osqp/io",
+}
+
+pkgtype(kind: "executable")

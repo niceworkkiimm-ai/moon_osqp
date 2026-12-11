@@ -372,7 +372,7 @@ pub fn MpcController::step(
   }
 
   if use_warm_start && self.has_previous {
-    // Shift previous horizon trajectory forward by 1 step!
+    // Shift previous horizon primal AND dual trajectories forward by 1 step!
     let x_shift = Array::make(self.n_vars, 0.0)
     for k in 0..<h {
       for i in 0..<nx {
@@ -394,7 +394,41 @@ pub fn MpcController::step(
         (h - 1) * nu +
         j]
     }
-    let _ = self.ws.warm_start(x_shift, self.last_y_sol)
+
+    let y_shift = self.last_y_sol.copy()
+    // Dynamics rows: [nx ..< (h+1)*nx]
+    for k in 0..<(h - 1) {
+      for i in 0..<nx {
+        y_shift[(k + 1) * nx + i] = self.last_y_sol[(k + 2) * nx + i]
+      }
+    }
+    // State box rows: [(h+1)*nx ..< (h+1)*nx + h*nx]
+    let state_box_off = (h + 1) * nx
+    for k in 0..<(h - 1) {
+      for i in 0..<nx {
+        y_shift[state_box_off + k * nx + i] = self.last_y_sol[state_box_off +
+          (k + 1) * nx +
+          i]
+      }
+    }
+    // Input box rows: [state_box_off + h*nx ..< + h*nu]
+    let input_box_off = state_box_off + h * nx
+    for k in 0..<(h - 1) {
+      for j in 0..<nu {
+        y_shift[input_box_off + k * nu + j] = self.last_y_sol[input_box_off +
+          (k + 1) * nu +
+          j]
+      }
+    }
+    // Slew rows: [slew0_row_offset ..< + h*nu]
+    for k in 0..<(h - 1) {
+      for j in 0..<nu {
+        y_shift[self.slew0_row_offset + k * nu + j] = self.last_y_sol[self.slew0_row_offset +
+          (k + 1) * nu +
+          j]
+      }
+    }
+    let _ = self.ws.warm_start(x_shift, y_shift)
   } else {
     self.ws.reset_iterates()
   }
@@ -406,7 +440,14 @@ pub fn MpcController::step(
 
   let u0 = Array::make(nu, 0.0)
   for j in 0..<nu {
-    u0[j] = sol.x[self.u_offset + j]
+    let mut uj = sol.x[self.u_offset + j]
+    if uj < self.cfg.u_min[j] {
+      uj = self.cfg.u_min[j]
+    }
+    if uj > self.cfg.u_max[j] {
+      uj = self.cfg.u_max[j]
+    }
+    u0[j] = uj
   }
   let x_horizon = Array::make((h + 1) * nx, 0.0)
   for idx in 0..<((h + 1) * nx) {

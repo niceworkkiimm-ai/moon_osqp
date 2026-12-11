@@ -1,5 +1,11 @@
-// import {
-//   "moonbit-community/moon_osqp" @lib,
-// }
+import {
+  "moonbit-community/moon_osqp" @osqp,
+  "moonbit-community/moon_osqp/csc",
+  "moonbit-community/moon_osqp/io",
+  "moonbit-community/moon_osqp/mpc",
+  "moonbit-community/moon_osqp/portfolio",
+  "moonbit-community/moon_osqp/regression",
+  "moonbitlang/core/env",
+}
 
 pkgtype(kind: "executable")
