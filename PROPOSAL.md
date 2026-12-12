@@ -1,45 +1,44 @@
 # moon_osqp 项目申报书
 
-## 一、基本信息
+## 基本信息
 
-- **项目名称**：`moon_osqp` —— 基于 ADMM 算子分裂与准定稀疏 $LDL^T$ 分解的纯 MoonBit 凸二次规划求解器
-- **参赛者**：`niceworkkiimm-ai`（`<请补充真实姓名，如问卷要求>`）
-- **联系方式**：`<请填写您的手机号/常用收信邮箱>`
-- **GitHub 仓库链接**：`https://github.com/niceworkkiimm-ai/moon_osqp`
-- **项目方向**：数值优化与科学计算基础设施 / 控制与量化底座（新生态项目建设）
-- **是否为移植或参考项目**：是（参考 C 语言开源项目 `osqp/osqp` 与 `osqp/qdldl` 进行纯 MoonBit 原生重写与模块化扩展）
+- 项目名称：`moon_osqp`
+- 参赛者：`niceworkkiimm-ai`（`<请补充真实姓名>`）
+- 联系方式：`<请填写手机号或常用邮箱>`
+- GitHub 仓库：`https://github.com/niceworkkiimm-ai/moon_osqp`
+- 方向：数值优化 / 凸二次规划求解库（参考 `osqp/osqp` 与 `osqp/qdldl` 用纯 MoonBit 重写）
 
-## 二、项目简介与生态定位
+## 项目简介与选题原因
 
-在排查 `mooncakes.io` 现有 4,200 余个包时，我注意到数值优化与控制方向存在一处明显断层：`Freon793/moonopt` 实现了单纯形法线性规划（LP）与分支定界（MILP），`qchen-fdii-cardc/nlopt4m` 针对无约束非线性优化，`moonbitstack/moonmcl` 定义了运动控制模型与轨迹接口，但整个生态中**没有任何求解带线性约束凸二次规划（Convex QP）的库**。一旦目标函数含有二次项 $\frac{1}{2}x^T P x + q^T x$ 且受限于 $l \le A x \le u$（例如滚动时域控制、方差风险约束或带界正则化回归），现有线性求解器便无法处理。
+之前翻 `mooncakes.io` 的优化和控制类包时发现：线性规划与混合整数规划有 `Freon793/moonopt`，无约束非线性优化有 `qchen-fdii-cardc/nlopt4m`，运动控制有 `moonbitstack/moonmcl`，但带线性约束的凸二次规划（Convex QP）一直空着。实际写控制、组合优化或带约束回归时，目标函数几乎都带二次项 $\frac{1}{2}x^T P x + q^T x$ 和区间约束 $l \le Ax \le u$，纯线性求解器解不了。
 
-`moon_osqp` 参考工业界广泛使用的 OSQP 算法，用零 FFI 的纯 MoonBit 实现完整的稀疏凸二次规划内核、独立数学证书校验器及高层建模接口，可在 `native`、`wasm-gc` 与 `js` 全后端一致运行。
+所以打算做 `moon_osqp`：参考 C 语言的 OSQP（算子分裂 ADMM）和 QDLDL（准定稀疏 $LDL^T$ 分解），写一个零 FFI 的纯 MoonBit 凸二次规划求解库，保证 `native`、`wasm-gc`、`wasm`、`js` 都能直接跑，不需要配 C 工具链。
 
-## 三、预期使用场景（3 个完整场景）
+## 使用场景
 
-1. **离散状态空间模型预测控制（MPC）实时滚动求解**：针对双积分器/车辆横向跟踪等离散系统 $x_{k+1} = A_d x_k + B_d u_k$，在执行器饱和（$u_{\min} \le u_k \le u_{\max}$）、状态安全包络与控制增量限幅下组装稀疏多步预测 QP。控制器只需在初始化时做一次符号分解，后续每个控制周期仅更新参考向量 $q$ 与初态边界并复用上一拍解做零分配热启动（Warm-start），将单步迭代次数压缩 60% 以上。
-2. **马科维茨均值-方差与换手约束投资组合优化**：资产配置中需最小化组合方差并惩罚调仓换手成本（$\min \gamma w^T \Sigma w - \mu^T w + \lambda \|w - w_0\|_1$），同时满足满仓 $\sum w_i = 1$、禁空/杠杆上限及行业暴露上限。通过上镜图变量拆分将 $L_1$ 换手项转化为标准凸 QP，直接生成整条有效前沿。
-3. **带形状约束的信号去噪、LASSO 与软间隔核 SVM 训练**：在统计学习中，单调/凸二阶差分样条平滑（受限于 $x_1 \le x_2 \le \dots \le x_n$）、带变量上下界的 LASSO 回归，以及软间隔对偶 SVM（$\min \frac{1}{2}\alpha^T (YKY)\alpha - \mathbf{1}^T\alpha \;\text{s.t.}\; y^T\alpha=0,\; 0 \le \alpha_i \le C$）均可统一归约为凸 QP 精确求解。
+1. **线性模型预测控制（MPC）**：离散系统 $x_{k+1} = A_d x_k + B_d u_k$ 在执行器饱和、变化率限幅和状态安全边界下做滚动时域跟踪。控制周期里 $P, A$ 的稀疏结构不变，只改参考目标 $q$ 和当前状态边界，初始化分解一次 KKT 矩阵，后面每拍直接把上一拍的轨迹平移一位做热启动（实测 40 步弹簧阻尼闭环可减少约 29% 迭代次数）。
+2. **马科维茨均值-方差与换手约束组合优化**：在满仓、行业权重上限和单资产上下界下最小化 $\gamma w^T \Sigma w - \mu^T w + \lambda \|w - w_0\|_1$。通过辅助变量把 $L_1$ 换手成本拆成线性约束，扫一组风险厌恶系数就能画出有效前沿。
+3. **带约束统计回归与核 SVM**：例如单调二阶差分样条去噪（约束 $x_0 \le x_1 \le \dots \le x_{n-1}$）、带上下界的 LASSO 回归，以及软间隔对偶核 SVM（$\min \frac{1}{2}\alpha^T (YKY)\alpha - \mathbf{1}^T\alpha,\; y^T\alpha=0,\; 0 \le \alpha_i \le C$）。
 
-## 四、交付范围、技术路径与工程边界
+## 实现路径、交付内容与边界
 
-相比内点法（每次迭代都要重分解变结构 KKT 矩阵、难以热启动）和有效集法（大规模约束下组合翻转开销高），**OSQP 的 ADMM 算子分裂 + 准定 $LDL^T$ 分解**有三个适合 MoonBit 多后端落地的核心工程优势：一是每步迭代仅包含稀疏三角回代与区间投影，无除零崩溃风险；二是稀疏模式固定，修改 $q, l, u$ 完全不需要重新做矩阵分解，修改步长 $\rho$ 也只需复用消去树做数值重分解；三是能直接从发散方向提取 Farkas 不可行证书。
+选 ADMM + 准定 $LDL^T$ 而不是内点法或有效集法，主要是考虑嵌入式与 Wasm 场景下需要稳定热启动：内点法每一步都在变 KKT 矩阵数值，很难复用上一拍的解；OSQP 的稀疏结构固定，改 $q, l, u$ 不用重分解，改步长 $\rho$ 也只需要复用消去树做原地数值更新，而且能直接从发散方向拿到 Farkas 不可行证明。
 
-- **计划交付功能**：
-  1. `csc` 稀疏矩阵包：CSC 压缩列存储、COO 三元组去重累加、对称上三角提取与校验、RCM 带宽缩减重排；
-  2. `qdldl` 线性求解包：消去树（`etree`）符号分析、预分配工作区的准定 $K = LDL^T$ 数值分解、动态主元正则化与迭代精化（Iterative Refinement）；
-  3. 核心求解与证书层：改进 Ruiz 行列无穷范数均衡预处理、带松弛（$\alpha$）与等式/不等式分层自适应 $\rho$ 的 ADMM 主循环、活跃集解抛光（Polishing，将精度从 $10^{-4}$ 提升至 $10^{-9}$ 量级）、原始/对偶不可行 Farkas 证书提取，以及**不依赖求解器内部状态的独立 KKT 与证书审计器**；
-  4. 易用性与生态互操作：类型安全的 `ProblemBuilder` 建模 DSL、Maros-Meszaros 标准 `.qps` 与 JSON 编解码器、`mpc` / `portfolio` / `regression` 三个开箱即用领域子包及 CLI 工具；
-  5. 验证闭环：覆盖率测试、随机合成精确 KKT 真值属性测试，以及与 Python `SciPy` 对照的差分测试脚本。
-- **明确不做的工程边界**：
-  1. 不做非凸二次规划（$P$ 含负特征值）的全局分支定界求解，初始化时会对非半正定主元显式报错或按对称半正定规范拦截；
-  2. 不绑定 SuiteSparse / MKL / OSQP-C 等外部原生动态库，确保 `wasm-gc` 与 `js` 后端无需宿主胶水代码即可直接运行；
-  3. 不扩展至一般半定规划（SDP）或非线性非凸内点求解。
+准备交付的功能按包拆分：
+- `csc`：CSC 压缩列矩阵、COO 三元组去重累加、对称上三角检查、稀疏矩阵乘法，以及 George-Liu RCM 带宽重排。
+- `qdldl`：消去树（`etree`）符号分析、预分配工作区的准定 $LDL^T$ 数值分解、半正定动态主元正则化和迭代精化。
+- 核心求解器：Ruiz 行列无穷范数缩放、过松弛 ADMM 主循环、等式/不等式分层自适应 $\rho$、活跃集解抛光（Polishing，把精度拉到 $10^{-10}$ 以下）、Farkas 原始/对偶不可行证书提取，以及不依赖求解器内部状态的独立 KKT / 证书校验函数。
+- 建模与示例：`ProblemBuilder` 建模接口（支持平方项自动展开、$L_1$ 与 Huber 损失转换）、Maros-Meszaros `.qps` 读写与 JSON 导出、`mpc` / `portfolio` / `regression` 三个示例包和 CLI；另附随机合成 KKT 真值测试及与 Python `SciPy` 对照的 25 组差分脚本（覆盖 `HS21`、`HS35`、`QPTEST` 等标准题）。
 
-## 五、移植与开源合规说明
+明确不做的部分：
+- 不处理非凸二次规划（$P$ 存在负特征值），构造阶段对明显非半正定输入直接报错；
+- 不封装 SuiteSparse / MKL / OSQP-C 等原生 C 库，保持全后端零 FFI；
+- 不扩展到半定规划（SDP）或通用非线性规划。
 
-- **参考上游项目**：
-  1. `osqp/osqp`（<https://github.com/osqp/osqp>，参考版本 `v0.6.3`，许可证：**Apache-2.0**）
-  2. `osqp/qdldl`（<https://github.com/osqp/qdldl>，参考版本 `v0.1.7`，许可证：**Apache-2.0**）
-- **本项目许可证**：**Apache-2.0**（根目录附 `LICENSE` 与记录上游来源及改写范围的 `NOTICE` 文件）。
-- **MoonBit 原生重设计要点**：摒弃 C 版裸指针工作区与宏开关，采用 MoonBit 代数数据类型表达求解状态与不可行证书（`SolveStatus` / `InfeasibilityCertificate`），将符号分解结构（不可变 `SymbolicLdl`）与数值缓冲（可变 `QdldlWorkspace`）在类型层面解耦，并新增 C 原版不包含的类型安全建模 DSL、QPS 解析器、独立证书校验器与三大领域模块。
+## 参考来源与开源说明
+
+- 参考上游：
+  - `osqp/osqp`（https://github.com/osqp/osqp ，参考 v0.6.3，Apache-2.0）
+  - `osqp/qdldl`（https://github.com/osqp/qdldl ，参考 v0.1.7，Apache-2.0）
+- 本项目采用 **Apache-2.0** 许可证，仓库根目录附 `LICENSE` 与 `NOTICE`。
+- 实现上不是逐行直译 C 代码：C 原版里大量用裸指针工作区和编译期宏开关，在 MoonBit 里拆成了不可变的符号结构 `SymbolicLdl` 和可复用的数值缓冲 `QdldlWorkspace`，求解状态和不可行证书用代数类型 `SolveStatus` / `InfeasibilityCertificate` 表达，并补上了 C 原版没有的独立 KKT 校验器、`.qps` 解析器和建模接口。
