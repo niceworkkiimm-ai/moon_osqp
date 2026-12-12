@@ -3,8 +3,8 @@
 ## 基本信息
 
 - 项目名称：`moon_osqp`
-- 参赛者：`niceworkkiimm-ai`（`<请补充真实姓名>`）
-- 联系方式：`<请填写手机号或常用邮箱>`
+- 参赛者：`niceworkkiimm-ai`
+- 联系方式：见报名问卷 / GitHub Issues
 - GitHub 仓库：`https://github.com/niceworkkiimm-ai/moon_osqp`
 - 方向：数值优化 / 凸二次规划求解库（参考 `osqp/osqp` 与 `osqp/qdldl` 用纯 MoonBit 重写）
 
