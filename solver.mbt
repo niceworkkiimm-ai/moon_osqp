@@ -267,6 +267,160 @@ pub fn Workspace::reset_iterates(self : Workspace) -> Unit {
 }
 
 ///|
+/// Export a snapshot of the current unscaled `QpProblem` stored in this `Workspace`
+/// (reflecting any in-place updates made via `update_q`, `update_bounds`,
+/// `update_p`, `update_a`, or `update_pa`).
+pub fn Workspace::problem(self : Workspace) -> QpProblem {
+  {
+    p: self.p_orig.clone(),
+    q: self.q_orig.copy(),
+    a: self.a_orig.clone(),
+    l: self.l_orig.copy(),
+    u: self.u_orig.copy(),
+  }
+}
+
+///|
+fn same_sparsity(a : @csc.CscMatrix, b : @csc.CscMatrix) -> Bool {
+  if a.nrows != b.nrows ||
+    a.ncols != b.ncols ||
+    a.col_ptr != b.col_ptr ||
+    a.row_ind != b.row_ind {
+    false
+  } else {
+    true
+  }
+}
+
+///|
+/// Update the numerical entries of upper-triangular `P` in-place (requiring the
+/// exact same CSC sparsity pattern `col_ptr` and `row_ind` as setup) and trigger
+/// zero-symbolic-allocation numeric KKT `LDL^T` refactorization.
+pub fn Workspace::update_p(
+  self : Workspace,
+  p_new : @csc.CscMatrix,
+) -> Result[Unit, OsqpError] {
+  if !same_sparsity(self.p_orig, p_new) {
+    return Err(
+      InvalidProblemDimension(
+        "update_p requires identical upper-triangular CSC sparsity pattern",
+      ),
+    )
+  }
+  for j in 0..<self.n {
+    for p in p_new.col_ptr[j]..<p_new.col_ptr[j + 1] {
+      let i = p_new.row_ind[p]
+      if i == j && p_new.values[p] < -1.0e-12 {
+        return Err(NonPositiveSemidefiniteDiagonal(j, p_new.values[p]))
+      }
+    }
+  }
+  let sc = self.scaling
+  for j in 0..<self.n {
+    let dj = sc.d[j]
+    for p in self.p_orig.col_ptr[j]..<self.p_orig.col_ptr[j + 1] {
+      let i = self.p_orig.row_ind[p]
+      let v = p_new.values[p]
+      self.p_orig.values[p] = v
+      self.p_scaled.values[p] = sc.c * sc.d[i] * dj * v
+    }
+  }
+  match self.kkt.update_p_values(self.p_scaled.values, self.settings.sigma) {
+    Ok(_) => Ok(())
+    Err(_) =>
+      Err(FactorizationFailed("Failed to refactorize KKT after update_p"))
+  }
+}
+
+///|
+/// Update the numerical entries of `A` in-place (requiring the exact same CSC
+/// sparsity pattern `col_ptr` and `row_ind` as setup) and trigger
+/// zero-symbolic-allocation numeric KKT `LDL^T` refactorization.
+pub fn Workspace::update_a(
+  self : Workspace,
+  a_new : @csc.CscMatrix,
+) -> Result[Unit, OsqpError] {
+  if !same_sparsity(self.a_orig, a_new) {
+    return Err(
+      InvalidProblemDimension(
+        "update_a requires identical CSC sparsity pattern",
+      ),
+    )
+  }
+  let sc = self.scaling
+  for j in 0..<self.n {
+    let dj = sc.d[j]
+    for pa in self.a_orig.col_ptr[j]..<self.a_orig.col_ptr[j + 1] {
+      let i = self.a_orig.row_ind[pa]
+      let v = a_new.values[pa]
+      self.a_orig.values[pa] = v
+      self.a_scaled.values[pa] = sc.e[i] * dj * v
+    }
+  }
+  match self.kkt.update_a_values(self.a_scaled.values) {
+    Ok(_) => Ok(())
+    Err(_) =>
+      Err(FactorizationFailed("Failed to refactorize KKT after update_a"))
+  }
+}
+
+///|
+/// Jointly update both `P` (upper-triangular) and `A` numerical values in-place
+/// (preserving sparsity patterns) with a single numeric KKT `LDL^T` refactorization.
+pub fn Workspace::update_pa(
+  self : Workspace,
+  p_new : @csc.CscMatrix,
+  a_new : @csc.CscMatrix,
+) -> Result[Unit, OsqpError] {
+  if !same_sparsity(self.p_orig, p_new) {
+    return Err(
+      InvalidProblemDimension(
+        "update_pa requires identical upper-triangular P sparsity pattern",
+      ),
+    )
+  }
+  if !same_sparsity(self.a_orig, a_new) {
+    return Err(
+      InvalidProblemDimension("update_pa requires identical A sparsity pattern"),
+    )
+  }
+  for j in 0..<self.n {
+    for p in p_new.col_ptr[j]..<p_new.col_ptr[j + 1] {
+      let i = p_new.row_ind[p]
+      if i == j && p_new.values[p] < -1.0e-12 {
+        return Err(NonPositiveSemidefiniteDiagonal(j, p_new.values[p]))
+      }
+    }
+  }
+  let sc = self.scaling
+  for j in 0..<self.n {
+    let dj = sc.d[j]
+    for p in self.p_orig.col_ptr[j]..<self.p_orig.col_ptr[j + 1] {
+      let i = self.p_orig.row_ind[p]
+      let v = p_new.values[p]
+      self.p_orig.values[p] = v
+      self.p_scaled.values[p] = sc.c * sc.d[i] * dj * v
+    }
+    for pa in self.a_orig.col_ptr[j]..<self.a_orig.col_ptr[j + 1] {
+      let i = self.a_orig.row_ind[pa]
+      let v = a_new.values[pa]
+      self.a_orig.values[pa] = v
+      self.a_scaled.values[pa] = sc.e[i] * dj * v
+    }
+  }
+  match
+    self.kkt.update_pa_values(
+      self.p_scaled.values,
+      self.a_scaled.values,
+      self.settings.sigma,
+    ) {
+    Ok(_) => Ok(())
+    Err(_) =>
+      Err(FactorizationFailed("Failed to refactorize KKT after update_pa"))
+  }
+}
+
+///|
 /// Update the linear objective vector `q` in `O(n)` with zero matrix refactorization.
 pub fn Workspace::update_q(
   self : Workspace,

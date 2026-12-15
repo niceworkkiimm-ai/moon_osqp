@@ -251,10 +251,14 @@ pub struct Workspace {
   atdy_buf : Array[Double]
 }
 pub fn Workspace::current_settings(Self) -> Settings
+pub fn Workspace::problem(Self) -> QpProblem
 pub fn Workspace::reset_iterates(Self) -> Unit
 pub fn Workspace::setup(QpProblem, settings? : Settings) -> Result[Self, OsqpError]
 pub fn Workspace::solve(Self) -> Solution
+pub fn Workspace::update_a(Self, @csc.CscMatrix) -> Result[Unit, OsqpError]
 pub fn Workspace::update_bounds(Self, Array[Double], Array[Double]) -> Result[Unit, OsqpError]
+pub fn Workspace::update_p(Self, @csc.CscMatrix) -> Result[Unit, OsqpError]
+pub fn Workspace::update_pa(Self, @csc.CscMatrix, @csc.CscMatrix) -> Result[Unit, OsqpError]
 pub fn Workspace::update_q(Self, Array[Double]) -> Result[Unit, OsqpError]
 pub fn Workspace::update_settings(Self, Settings) -> Result[Unit, OsqpError]
 pub fn Workspace::warm_start(Self, Array[Double], Array[Double]) -> Result[Unit, OsqpError]

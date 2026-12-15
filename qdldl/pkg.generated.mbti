@@ -25,14 +25,20 @@ pub struct KktSystem {
   n : Int32
   m : Int32
   kkt_mat : @csc.CscMatrix
+  p_to_kkt : Array[Int32]
+  p_is_diag : Array[Int32]
   p_diag_to_kkt : Array[Int32]
   p_base_diag : Array[Double]
+  a_to_kkt : Array[Int32]
   rho_to_kkt : Array[Int32]
   ws : QdldlWorkspace
 }
 pub fn KktSystem::build(@csc.CscMatrix, @csc.CscMatrix, Double, Array[Double], reg_eps? : Double) -> Result[Self, QdldlError]
 pub fn KktSystem::solve_in_place(Self, Array[Double]) -> Unit
 pub fn KktSystem::solve_refined_in_place(Self, Array[Double], Array[Double], Int32) -> Unit
+pub fn KktSystem::update_a_values(Self, Array[Double], reg_eps? : Double) -> Result[Unit, QdldlError]
+pub fn KktSystem::update_p_values(Self, Array[Double], Double, reg_eps? : Double) -> Result[Unit, QdldlError]
+pub fn KktSystem::update_pa_values(Self, Array[Double], Array[Double], Double, reg_eps? : Double) -> Result[Unit, QdldlError]
 pub fn KktSystem::update_rho_inv(Self, Array[Double], reg_eps? : Double) -> Result[Unit, QdldlError]
 pub fn KktSystem::update_sigma(Self, Double, reg_eps? : Double) -> Result[Unit, QdldlError]
 

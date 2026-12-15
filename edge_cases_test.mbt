@@ -58,4 +58,81 @@ test "QpProblem validation, Workspace::update_settings, update_bounds type switc
   let s2 = ws_sw.solve()
   assert_true((s2.x[0] - 1.5).abs() < 1.0e-7)
   assert_true((s2.x[1] - -1.0).abs() < 1.0e-7)
+
+  // Online in-place matrix updates: update_p, update_a, update_pa without symbolic rebuild!
+  let p_init = match
+    @csc.CscMatrix::from_triplets(2, 2, [
+      @csc.Triplet::new(0, 0, 4.0),
+      @csc.Triplet::new(0, 1, 1.0),
+      @csc.Triplet::new(1, 1, 2.0),
+    ]) {
+    Ok(m) => m
+    Err(_) => panic()
+  }
+  let a_init = match
+    @csc.CscMatrix::from_dense(3, 2, [1.0, 1.0, 1.0, 0.0, 0.0, 1.0]) {
+    Ok(m) => m
+    Err(_) => panic()
+  }
+  let prob_dyn = match
+    @moon_osqp.QpProblem::new(p_init, [1.0, 1.0], a_init, [1.0, 0.0, 0.0], [
+      1.0, 1.0, 1.0,
+    ]) {
+    Ok(pr) => pr
+    Err(_) => panic()
+  }
+  let ws_dyn = match
+    @moon_osqp.Workspace::setup(
+      prob_dyn,
+      settings=@moon_osqp.Settings::high_accuracy(),
+    ) {
+    Ok(w) => w
+    Err(_) => panic()
+  }
+  let _ = ws_dyn.solve()
+
+  // Update P -> [2, 0.5; 0.5, 6] and A row 0 -> [2.0, 1.0] (2 x0 + x1 = 1)
+  let p_updated = match
+    @csc.CscMatrix::from_triplets(
+      2,
+      2,
+      [
+        @csc.Triplet::new(0, 0, 2.0),
+        @csc.Triplet::new(0, 1, 0.5),
+        @csc.Triplet::new(1, 1, 6.0),
+      ],
+      drop_tol=-1.0,
+    ) {
+    Ok(m) => m
+    Err(_) => panic()
+  }
+  let a_updated = match
+    @csc.CscMatrix::from_dense(3, 2, [2.0, 1.0, 1.0, 0.0, 0.0, 1.0]) {
+    Ok(m) => m
+    Err(_) => panic()
+  }
+  match ws_dyn.update_pa(p_updated, a_updated) {
+    Ok(_) => ()
+    Err(_) => panic()
+  }
+  let sol_dyn = ws_dyn.solve()
+  assert_eq(sol_dyn.info.status, @moon_osqp.Solved)
+  // Solve fresh from scratch and assert exact agreement + independent KKT validity!
+  let fresh = match
+    @moon_osqp.solve_qp(
+      p_updated,
+      [1.0, 1.0],
+      a_updated,
+      [1.0, 0.0, 0.0],
+      [1.0, 1.0, 1.0],
+      settings=@moon_osqp.Settings::high_accuracy(),
+    ) {
+    Ok(s) => s
+    Err(_) => panic()
+  }
+  assert_true((sol_dyn.x[0] - fresh.x[0]).abs() < 1.0e-7)
+  assert_true((sol_dyn.x[1] - fresh.x[1]).abs() < 1.0e-7)
+  assert_true(
+    @moon_osqp.verify_kkt(ws_dyn.problem(), sol_dyn.x, sol_dyn.y, tol=1.0e-6).valid,
+  )
 }
