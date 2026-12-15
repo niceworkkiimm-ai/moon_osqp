@@ -1,0 +1,4 @@
+import {
+  "niceworkkiimm-ai/moon_osqp" @osqp,
+  "niceworkkiimm-ai/moon_osqp/csc",
+}

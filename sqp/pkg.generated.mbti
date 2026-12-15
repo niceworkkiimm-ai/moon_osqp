@@ -1,0 +1,66 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "niceworkkiimm-ai/moon_osqp/sqp"
+
+import {
+  "moonbitlang/core/debug",
+  "niceworkkiimm-ai/moon_osqp",
+}
+
+// Values
+pub fn solve_sqp(NonlinearProblem, Array[Double], settings? : SqpSettings) -> SqpResult
+
+// Errors
+
+// Types and methods
+pub struct NonlinearProblem {
+  n : Int32
+  m_g : Int32
+  eval_f : (Array[Double]) -> Double
+  grad_f : (Array[Double]) -> Array[Double]
+  eval_g : (Array[Double]) -> Array[Double]
+  jac_g : (Array[Double]) -> Array[Double]
+  l_g : Array[Double]
+  u_g : Array[Double]
+  x_min : Array[Double]
+  x_max : Array[Double]
+}
+pub fn NonlinearProblem::new(Int32, Int32, (Array[Double]) -> Double, (Array[Double]) -> Array[Double], (Array[Double]) -> Array[Double], (Array[Double]) -> Array[Double], Array[Double], Array[Double], x_min? : Array[Double], x_max? : Array[Double]) -> Self
+pub fn NonlinearProblem::with_central_diff(Int32, Int32, (Array[Double]) -> Double, (Array[Double]) -> Array[Double], Array[Double], Array[Double], x_min? : Array[Double], x_max? : Array[Double], fd_eps? : Double) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SqpResult {
+  status : SqpStatus
+  x : Array[Double]
+  y_g : Array[Double]
+  y_box : Array[Double]
+  obj_val : Double
+  outer_iters : Int32
+  total_qp_iters : Int32
+  kkt_stationarity : Double
+  max_feas_violation : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SqpSettings {
+  max_outer_iter : Int32
+  tol_kkt : Double
+  tol_feas : Double
+  tol_step : Double
+  fd_eps : Double
+  armijo_c1 : Double
+  max_ls_steps : Int32
+  qp_settings : @moon_osqp.Settings
+}
+pub fn SqpSettings::default() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SqpStatus {
+  Optimal
+  MaxIterReached
+  LineSearchStalled
+  InvalidProblem(String)
+}
+
+// Type aliases
+
+// Traits

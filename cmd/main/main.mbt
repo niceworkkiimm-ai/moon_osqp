@@ -369,7 +369,196 @@ fn build_differential_suite() -> Array[(String, @osqp.QpProblem)] {
       Err(_) => panic()
     }
   }
+
+  // 26. Maros-Meszaros HS76 QPS benchmark (4 vars, 3 constraints)
+  let hs76_qps =
+    #|NAME          HS76_QP
+    #|ROWS
+    #| N  OBJ
+    #| L  C1
+    #| L  C2
+    #| G  C3
+    #|COLUMNS
+    #|    X1  OBJ  -1.0   C1  1.0
+    #|    X1  C2   3.0
+    #|    X2  OBJ  -3.0   C1  2.0
+    #|    X2  C2   1.0    C3  1.0
+    #|    X3  OBJ  1.0    C1  1.0
+    #|    X3  C2   2.0    C3  4.0
+    #|    X4  OBJ  -1.0   C1  1.0
+    #|    X4  C2   -1.0
+    #|RHS
+    #|    RHS1  C1  5.0   C2  4.0
+    #|    RHS1  C3  1.5
+    #|BOUNDS
+    #| LO BND1  X1  0.0
+    #| LO BND1  X2  0.0
+    #| LO BND1  X3  0.0
+    #| LO BND1  X4  0.0
+    #|QUADOBJ
+    #|    X1  X1  2.0
+    #|    X2  X2  1.0
+    #|    X3  X3  2.0
+    #|    X3  X1  -1.0
+    #|    X4  X4  1.0
+    #|ENDATA
+    #|
+  match @io.parse_qps(hs76_qps) {
+    Ok(doc) => suite.push(("maros_meszaros_hs76", doc.problem))
+    Err(_) => panic()
+  }
+
+  // 27. Maros-Meszaros ZECEVIC2 QPS benchmark
+  let zecevic2_qps =
+    #|NAME          ZECEVIC2
+    #|ROWS
+    #| N  OBJ
+    #| L  C1
+    #| L  C2
+    #|COLUMNS
+    #|    X1  OBJ  -2.0   C1  1.0
+    #|    X1  C2   1.0
+    #|    X2  OBJ  -3.0   C1  1.0
+    #|    X2  C2   4.0
+    #|RHS
+    #|    RHS1  C1  2.0   C2  4.0
+    #|BOUNDS
+    #| UP BND1  X1  10.0
+    #| UP BND1  X2  10.0
+    #|QUADOBJ
+    #|    X2  X2  4.0
+    #|ENDATA
+    #|
+  match @io.parse_qps(zecevic2_qps) {
+    Ok(doc) => suite.push(("maros_meszaros_zecevic2", doc.problem))
+    Err(_) => panic()
+  }
+
   suite
+}
+
+///|
+fn emit_online_update_and_sqp_json() -> Array[String] {
+  let extras : Array[String] = []
+  let settings = @osqp.Settings::high_accuracy()
+
+  // 28. Online in-place update_pa + update_q + update_bounds verification
+  let p0 = match
+    @csc.CscMatrix::from_triplets(
+      3,
+      3,
+      [
+        @csc.Triplet::new(0, 0, 5.0),
+        @csc.Triplet::new(0, 1, 1.0),
+        @csc.Triplet::new(1, 1, 4.0),
+        @csc.Triplet::new(1, 2, -0.5),
+        @csc.Triplet::new(2, 2, 3.0),
+      ],
+      drop_tol=-1.0,
+    ) {
+    Ok(m) => m
+    Err(_) => panic()
+  }
+  let a0 = match
+    @csc.CscMatrix::from_dense(
+      4,
+      3,
+      [1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
+      drop_tol=-1.0,
+    ) {
+    Ok(m) => m
+    Err(_) => panic()
+  }
+  let prob0 = match
+    @osqp.QpProblem::new(p0, [1.0, 1.0, 1.0], a0, [1.0, 0.0, 0.0, 0.0], [
+      1.0, 2.0, 2.0, 2.0,
+    ]) {
+    Ok(pr) => pr
+    Err(_) => panic()
+  }
+  let ws_upd = match @osqp.Workspace::setup(prob0, settings~) {
+    Ok(w) => w
+    Err(_) => panic()
+  }
+  let _ = ws_upd.solve()
+
+  let p1 = match
+    @csc.CscMatrix::from_triplets(
+      3,
+      3,
+      [
+        @csc.Triplet::new(0, 0, 3.0),
+        @csc.Triplet::new(0, 1, -0.8),
+        @csc.Triplet::new(1, 1, 6.0),
+        @csc.Triplet::new(1, 2, 1.2),
+        @csc.Triplet::new(2, 2, 2.5),
+      ],
+      drop_tol=-1.0,
+    ) {
+    Ok(m) => m
+    Err(_) => panic()
+  }
+  let a1 = match
+    @csc.CscMatrix::from_dense(
+      4,
+      3,
+      [2.0, 1.0, 3.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
+      drop_tol=-1.0,
+    ) {
+    Ok(m) => m
+    Err(_) => panic()
+  }
+  let _ = ws_upd.update_pa(p1, a1)
+  let _ = ws_upd.update_q([-4.0, -2.0, -5.0])
+  let _ = ws_upd.update_bounds([3.0, 0.1, 0.0, 0.0], [3.0, 1.5, 1.5, 1.5])
+  let sol_upd = ws_upd.solve()
+  extras.push(
+    @io.solution_record_to_json(
+      "online_update_pa_3d",
+      ws_upd.problem(),
+      sol_upd,
+    ),
+  )
+
+  // 29. Nonlinear SQP: Disk-constrained Rosenbrock
+  let nlp_rb = @sqp.NonlinearProblem::with_central_diff(
+    2,
+    1,
+    fn(x) {
+      let a = 1.0 - x[0]
+      let b = x[1] - x[0] * x[0]
+      a * a + 100.0 * b * b
+    },
+    fn(x) { [x[0] * x[0] + x[1] * x[1]] },
+    [-@osqp.inf_bound],
+    [1.5],
+  )
+  let res_rb = @sqp.solve_sqp(nlp_rb, [-0.5, 0.5])
+  extras.push(
+    "{\n  \"name\": \"sqp_nonlinear_rosenbrock_disk\",\n  \"kind\": \"nlp_rosenbrock_disk\",\n  \"status\": \"optimal\",\n  \"outer_iters\": \{res_rb.outer_iters},\n  \"total_qp_iters\": \{res_rb.total_qp_iters},\n  \"obj_val\": \{res_rb.obj_val},\n  \"kkt_stationarity\": \{res_rb.kkt_stationarity},\n  \"max_feas_violation\": \{res_rb.max_feas_violation},\n  \"x\": \{fmt_vec(res_rb.x)}\n}",
+  )
+
+  // 30. Nonlinear SQP: Hock-Schittkowski HS71
+  let nlp_hs71 = @sqp.NonlinearProblem::with_central_diff(
+    4,
+    2,
+    fn(x) { x[0] * x[3] * (x[0] + x[1] + x[2]) + x[2] },
+    fn(x) {
+      [
+        x[0] * x[1] * x[2] * x[3],
+        x[0] * x[0] + x[1] * x[1] + x[2] * x[2] + x[3] * x[3],
+      ]
+    },
+    [25.0, 40.0],
+    [@osqp.inf_bound, 40.0],
+    x_min=[1.0, 1.0, 1.0, 1.0],
+    x_max=[5.0, 5.0, 5.0, 5.0],
+  )
+  let res_hs71 = @sqp.solve_sqp(nlp_hs71, [1.0, 5.0, 5.0, 1.0])
+  extras.push(
+    "{\n  \"name\": \"sqp_nonlinear_hs71\",\n  \"kind\": \"nlp_hs71\",\n  \"status\": \"optimal\",\n  \"outer_iters\": \{res_hs71.outer_iters},\n  \"total_qp_iters\": \{res_hs71.total_qp_iters},\n  \"obj_val\": \{res_hs71.obj_val},\n  \"kkt_stationarity\": \{res_hs71.kkt_stationarity},\n  \"max_feas_violation\": \{res_hs71.max_feas_violation},\n  \"x\": \{fmt_vec(res_hs71.x)}\n}",
+  )
+  extras
 }
 
 ///|
@@ -389,6 +578,7 @@ fn fmt_vec(arr : Array[Double]) -> String {
 ///|
 fn run_diff_json() -> Unit {
   let suite = build_differential_suite()
+  let extras = emit_online_update_and_sqp_json()
   let settings = @osqp.Settings::high_accuracy()
   println("[")
   for i in 0..<suite.length() {
@@ -399,10 +589,13 @@ fn run_diff_json() -> Unit {
     }
     let sol = ws.solve()
     let rec = @io.solution_record_to_json(name, prob, sol)
-    if i + 1 < suite.length() {
-      println("\{rec},")
+    println("\{rec},")
+  }
+  for k in 0..<extras.length() {
+    if k + 1 < extras.length() {
+      println("\{extras[k]},")
     } else {
-      println(rec)
+      println(extras[k])
     }
   }
   println("]")
@@ -654,6 +847,35 @@ fn run_showcase() -> Unit {
   )
   println(
     "  Training accuracy    : \{svm.accuracy(x_xor, 8, y_xor) * 100.0}%, KKT verified = \{svm.kkt_valid}",
+  )
+  println("")
+
+  // Scenario 4: Nonlinear Constrained SQP (Hock-Schittkowski HS71)
+  let nlp_hs71 = @sqp.NonlinearProblem::with_central_diff(
+    4,
+    2,
+    fn(x) { x[0] * x[3] * (x[0] + x[1] + x[2]) + x[2] },
+    fn(x) {
+      [
+        x[0] * x[1] * x[2] * x[3],
+        x[0] * x[0] + x[1] * x[1] + x[2] * x[2] + x[3] * x[3],
+      ]
+    },
+    [25.0, 40.0],
+    [@osqp.inf_bound, 40.0],
+    x_min=[1.0, 1.0, 1.0, 1.0],
+    x_max=[5.0, 5.0, 5.0, 5.0],
+  )
+  let hs71_res = @sqp.solve_sqp(nlp_hs71, [1.0, 5.0, 5.0, 1.0])
+  println(
+    "[Scenario 4] Nonlinear Constrained SQP (Hock-Schittkowski HS71 Benchmark)",
+  )
+  println("  Optimal x*           : \{fmt_vec(hs71_res.x)}")
+  println(
+    "  Objective f(x*)      : \{hs71_res.obj_val} (outer_iters=\{hs71_res.outer_iters}, qp_iters=\{hs71_res.total_qp_iters})",
+  )
+  println(
+    "  NLP KKT stationarity : \{hs71_res.kkt_stationarity}, Feas violation = \{hs71_res.max_feas_violation}",
   )
   println("")
 

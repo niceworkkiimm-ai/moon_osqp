@@ -1,0 +1,13 @@
+import {
+  "niceworkkiimm-ai/moon_osqp" @osqp,
+  "niceworkkiimm-ai/moon_osqp/io",
+  "niceworkkiimm-ai/moon_osqp/mpc",
+  "niceworkkiimm-ai/moon_osqp/portfolio",
+  "niceworkkiimm-ai/moon_osqp/sqp",
+}
+
+pkgtype(kind: "foreign_library")
+
+options(
+  link: { "js": { "format": "esm" } },
+)

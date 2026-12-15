@@ -126,7 +126,51 @@ def min_feasibility_violation_scipy(A, l, u):
     return float(res.fun)
 
 
+def verify_nlp_case(rec):
+    name = rec["name"]
+    kind = rec["kind"]
+    x_mbt = np.array(rec["x"], dtype=float)
+    obj_mbt = float(rec["obj_val"])
+    assert rec["kkt_stationarity"] <= 1e-4 and rec["max_feas_violation"] <= 1e-5, (
+        "{}: NLP KKT/feasibility residual too high".format(name)
+    )
+
+    if kind == "nlp_rosenbrock_disk":
+        res = minimize(
+            lambda x: (1.0 - x[0]) ** 2 + 100.0 * (x[1] - x[0] ** 2) ** 2,
+            np.array([-0.5, 0.5]),
+            method="SLSQP",
+            constraints=[{"type": "ineq", "fun": lambda x: 1.5 - (x[0] ** 2 + x[1] ** 2)}],
+            options={"ftol": 1e-12, "maxiter": 500},
+        )
+    elif kind == "nlp_hs71":
+        res = minimize(
+            lambda x: x[0] * x[3] * (x[0] + x[1] + x[2]) + x[2],
+            np.array([1.0, 5.0, 5.0, 1.0]),
+            method="SLSQP",
+            bounds=[(1.0, 5.0)] * 4,
+            constraints=[
+                {"type": "ineq", "fun": lambda x: x[0] * x[1] * x[2] * x[3] - 25.0},
+                {"type": "eq", "fun": lambda x: float(np.sum(x ** 2) - 40.0)},
+            ],
+            options={"ftol": 1e-12, "maxiter": 500},
+        )
+    else:
+        raise AssertionError("Unknown NLP kind: {}".format(kind))
+
+    rel_obj_err = abs(obj_mbt - float(res.fun)) / (1.0 + abs(float(res.fun)))
+    x_diff = float(np.max(np.abs(x_mbt - res.x)))
+    assert rel_obj_err <= 1e-5 and x_diff <= 1e-4, (
+        "{}: NLP mismatch vs SciPy SLSQP obj_err={} x_diff={}".format(name, rel_obj_err, x_diff)
+    )
+    return "PASS [sqp_nlp]     obj_err={:.2e}  stat={:.2e}  x_diff={:.2e}".format(
+        rel_obj_err, float(rec["kkt_stationarity"]), x_diff
+    )
+
+
 def verify_case(rec):
+    if "kind" in rec and rec["kind"].startswith("nlp_"):
+        return verify_nlp_case(rec)
     name = rec["name"]
     n = rec["n"]
     m = rec["m"]

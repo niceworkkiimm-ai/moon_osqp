@@ -5,6 +5,7 @@ import {
   "niceworkkiimm-ai/moon_osqp/mpc",
   "niceworkkiimm-ai/moon_osqp/portfolio",
   "niceworkkiimm-ai/moon_osqp/regression",
+  "niceworkkiimm-ai/moon_osqp/sqp",
   "moonbitlang/core/env",
 }
 
