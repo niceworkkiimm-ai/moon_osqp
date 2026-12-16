@@ -1,6 +1,6 @@
 name = "niceworkkiimm-ai/moon_osqp"
 
-version = "0.1.0"
+version = "0.2.0"
 
 readme = "README.mbt.md"
 
@@ -13,6 +13,7 @@ keywords = [
   "quadratic-programming",
   "osqp",
   "admm",
+  "sqp",
   "mpc",
   "portfolio",
   "sparse-matrix",
@@ -21,4 +22,4 @@ keywords = [
 
 preferred_target = "wasm-gc"
 
-description = "Pure-MoonBit convex quadratic programming (QP) solver based on OSQP ADMM operator splitting and sparse quasi-definite LDL^T factorization, with Farkas certificates, active-set polishing, and MPC/portfolio/regression modules."
+description = "Pure-MoonBit convex quadratic programming (QP) and nonlinear SQP solver based on OSQP ADMM operator splitting and sparse quasi-definite LDL^T factorization, with online matrix updates, Farkas certificates, active-set polishing, and browser playground."
